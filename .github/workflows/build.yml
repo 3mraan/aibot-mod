@@ -660,12 +660,15 @@ jobs:
           package com.aibot;
 
           import com.google.gson.*;
+          import java.io.InputStream;
+          import java.nio.charset.StandardCharsets;
           import java.nio.file.*;
 
           public class Cfg {
               public static String key = "";
 
               public static void load() {
+                  // 1) optional local config file (config/aibot/config.json)
                   try {
                       Files.createDirectories(AiBotMod.DIR);
                       Path p = AiBotMod.DIR.resolve("config.json");
@@ -673,6 +676,19 @@ jobs:
                       JsonObject o = JsonParser.parseString(Files.readString(p)).getAsJsonObject();
                       key = o.get("groq_api_key").getAsString().trim();
                   } catch (Exception e) { e.printStackTrace(); }
+
+                  // 2) key baked in at build time from the GitHub Actions secret GROQ_API_KEY
+                  if (!hasKey()) {
+                      try (InputStream in = Cfg.class.getResourceAsStream("/aibot_default.json")) {
+                          if (in != null) {
+                              JsonObject o = JsonParser.parseString(new String(in.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
+                              String k = o.get("groq_api_key").getAsString().trim();
+                              if (!k.isEmpty()) key = k;
+                          }
+                      } catch (Exception ignored) {}
+                  }
+
+                  // 3) environment variable overrides everything
                   String env = System.getenv("GROQ_API_KEY");
                   if (env != null && !env.isBlank()) key = env.trim();
               }
@@ -756,6 +772,13 @@ jobs:
               targetCompatibility = JavaVersion.VERSION_21
           }
           AIBOT_EOF
+
+      - name: Embed Groq key from repository secret
+        env:
+          GROQ_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          mkdir -p src/main/resources
+          printf '{"groq_api_key":"%s"}' "$GROQ_KEY" > src/main/resources/aibot_default.json
 
       - name: Build
         run: gradle build --no-daemon
