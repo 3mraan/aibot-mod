@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "aibot",
+  "version": "1.0.0",
+  "name": "AI Bot",
+  "description": "AI player bot powered by Groq",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.aibot.AiBotMod"],
+    "client": ["com.aibot.AiBotClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
